@@ -1714,8 +1714,13 @@ public final class ChronicleMapBuilder<K, V> implements
         if (!canonicalFile.exists()) {
             if (recover)
                 throw new FileNotFoundException("file " + canonicalFile + " should exist for recovery");
-            //noinspection ResultOfMethodCallIgnored
-            canonicalFile.createNewFile();
+            try {
+                //noinspection ResultOfMethodCallIgnored
+                canonicalFile.createNewFile();
+            } catch (IOException e) {
+                // File.createNewFile() reports e.g. a missing parent directory without the path
+                throw new IOException("Unable to create " + canonicalFile + ": " + e.getMessage(), e);
+            }
         }
         final RandomAccessFile raf = CanonicalRandomAccessFiles.acquire(canonicalFile);
         final ChronicleHashResources resources = new PersistedChronicleHashResources(canonicalFile);
