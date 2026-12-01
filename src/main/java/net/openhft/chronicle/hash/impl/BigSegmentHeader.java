@@ -42,10 +42,12 @@ public final class BigSegmentHeader implements SegmentHeader {
         // Previously this value was 2 seconds, but GC pauses often take more time that shouldn't
         // result to InterProcessDeadLockException.
         int timeout = 60;
+        String property = "net.openhft.chronicle.map.lockTimeoutSeconds";
+        String value = Jvm.getProperty(property, String.valueOf(timeout));
         try {
-            timeout = Integer.parseInt(Jvm.getProperty("net.openhft.chronicle.map.lockTimeoutSeconds", String.valueOf(timeout)));
+            timeout = Integer.parseInt(value);
         } catch (NumberFormatException ex) {
-            // ignore
+            Jvm.warn().on(BigSegmentHeader.class, "Ignoring malformed " + property + "='" + value + "', using " + timeout);
         }
 
         LOCK_TIMEOUT_SECONDS = timeout;
