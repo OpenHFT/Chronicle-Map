@@ -13,9 +13,17 @@ public final class MapDiagnostics {
     }
 
     public static void main(String[] args) throws IOException {
-        String mapFile = args[0];
+        if (args.length != 1) {
+            System.err.println("Usage: MapDiagnostics filename");
+            return;
+        }
+        File mapFile = new File(args[0]);
+        if (!mapFile.isFile() || mapFile.length() == 0) {
+            System.err.println("Expected an existing, non-empty map file: " + mapFile);
+            return;
+        }
         try (ChronicleMap map = ChronicleMap.of(Object.class, Object.class)
-                .createPersistedTo(new File(mapFile))) {
+                .createPersistedTo(mapFile)) {
             printMapStats(map);
         }
     }
