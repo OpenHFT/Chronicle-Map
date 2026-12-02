@@ -21,6 +21,8 @@ public final class CharSequenceUtf8DataAccess
     public CharSequence getUsing(@Nullable CharSequence using) {
         StringBuilder sb;
         if (using instanceof StringBuilder) {
+            if (using == cs)
+                return using;
             sb = (StringBuilder) using;
             sb.setLength(0);
         } else {

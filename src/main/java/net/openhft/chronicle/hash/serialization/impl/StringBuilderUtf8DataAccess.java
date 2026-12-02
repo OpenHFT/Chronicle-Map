@@ -22,6 +22,8 @@ public final class StringBuilderUtf8DataAccess
     @Override
     public StringBuilder getUsing(@Nullable StringBuilder using) {
         if (using != null) {
+            if (using == cs)
+                return using;
             using.setLength(0);
         } else {
             using = new StringBuilder(cs.length());
