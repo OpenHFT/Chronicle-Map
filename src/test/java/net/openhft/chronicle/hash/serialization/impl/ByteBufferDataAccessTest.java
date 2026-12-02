@@ -15,6 +15,40 @@ import static org.junit.jupiter.api.Assertions.*;
 class ByteBufferDataAccessTest {
 
     @Test
+    void cleanupBeforeFirstBindingAllowsALaterBinding() {
+        ByteBufferDataAccess access = new ByteBufferDataAccess();
+        access.uninit();
+        try {
+            assertEquals(19, access.getData(ByteBuffer.wrap(new byte[]{19})).get().get(0));
+        } finally {
+            access.uninit();
+        }
+    }
+
+    @Test
+    void repeatedCleanupAllowsReuseWithADifferentBuffer() {
+        ByteBufferDataAccess access = new ByteBufferDataAccess();
+        ByteBuffer direct = ByteBuffer.allocateDirect(3).order(ByteOrder.LITTLE_ENDIAN);
+        direct.put(1, (byte) 17);
+        ((Buffer) direct).position(1);
+        try {
+            Data<ByteBuffer> first = access.getData(direct);
+            assertEquals(17, first.bytes().readByte(first.offset()));
+            assertSame(ByteOrder.LITTLE_ENDIAN, direct.order());
+            assertEquals(1, direct.position());
+        } finally {
+            access.uninit();
+        }
+        access.uninit();
+        try {
+            Data<ByteBuffer> next = access.getData(ByteBuffer.wrap(new byte[]{29}));
+            assertEquals(29, next.bytes().readByte(next.offset()));
+        } finally {
+            access.uninit();
+        }
+    }
+
+    @Test
     void getUsingTest() {
         ByteBufferDataAccess bbDataAccess = new ByteBufferDataAccess();
         ByteBuffer bb1 = ByteBuffer.allocate(10);
