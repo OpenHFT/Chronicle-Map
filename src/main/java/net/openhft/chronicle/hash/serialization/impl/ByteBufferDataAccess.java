@@ -59,6 +59,8 @@ public class ByteBufferDataAccess extends AbstractData<ByteBuffer>
 
     @Override
     public ByteBuffer getUsing(@Nullable ByteBuffer using) {
+        if (using != null && using == bb)
+            return using;
         if (using == null || using.capacity() < bb.remaining()) {
             using = ByteBuffer.allocate(bb.remaining());
         } else {
