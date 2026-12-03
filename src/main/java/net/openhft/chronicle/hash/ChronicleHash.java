@@ -96,6 +96,10 @@ public interface ChronicleHash<K, E extends HashEntry<K>, S extends HashSegmentC
      * interface for examples of using contexts. Also see <a href="https://github.com/OpenHFT/Chronicle-Map/blob/ea/docs/CM_Tutorial.adoc#working-with-an-entry-within-a-context">
      * Working with an entry within a context</a> section in the Chronicle Map tutorial.
      *
+     * <p>
+     * While this context is open, perform operations on its key through the context.
+     * Opening a second query context for the same key on this thread throws {@link IllegalStateException}.
+     *
      * @param key the queried key
      * @return the context to perform operations with the key
      * @see HashQueryContext

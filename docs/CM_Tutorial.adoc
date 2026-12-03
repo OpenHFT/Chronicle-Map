@@ -181,6 +181,10 @@ The key, or value type, of `ChronicleMap<K, V>` could be:
 interface from Chronicle Bytes.
 The implementation class should have a public no-arg constructor.
 ** `byte[]` and `ByteBuffer`
++
+For a `ByteBuffer` key or value, the stored bytes run from position (inclusive) to limit (exclusive).
+A supplied result buffer retains its byte order if it has enough capacity.
+When a new buffer is required, its initial byte order is big-endian.
 ** `CharSequence`, `String` and `StringBuilder`.
 Note that these char sequence types are serialized using UTF-8 encoding by default.
 If you need a different encoding, refer to the example in <<CM_Tutorial_Bytes.adoc#custom-charsequence-encoding,custom `CharSequence` encoding>>.
@@ -331,6 +335,8 @@ PostalCodeRange amsterdamCodes = cityPostalCodes.get("Amsterdam");
 ----
 
 However, this approach often generates garbage, because the values should be deserialized from off-heap memory to on-heap memory when the new value objects are allocated.
+Editing a detached value returned by `get` leaves the stored value unchanged.
+Write it back with `put`, use `replace` if the key must already exist, or edit the value inside an `acquireContext` scope.
 There are several possibilities to reuse objects efficiently:
 
 ==== Value interfaces instead of boxed primitives
@@ -608,6 +614,17 @@ ChronicleMap<Integer, Set<Integer>> graph = ChronicleMapBuilder
 addEdge(graph, 1, 2);
 removeEdge(graph, 1, 2);
 ```
+
+=== Iterating over a map
+
+Collection-view iterators copy one segment at a time.
+Calling `hasNext()` can materialise the keys or entries of the next nonempty segment on the heap.
+For early termination, `forEachEntryWhile` visits entries under the segment lock until the predicate returns false.
+Use the supplied entry within the callback and copy any data you need afterwards.
+
+An iterator over `entrySet()` or `values()` removes a mapping only if its current value matches the iterator's entry.
+If the value has since been replaced with a different value, `remove()` returns without changing the mapping.
+An iterator over `keySet()` removes the returned key even if its value has since changed.
 
 == Close `ChronicleMap`
 
