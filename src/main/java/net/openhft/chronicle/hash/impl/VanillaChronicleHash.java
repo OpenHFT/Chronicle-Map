@@ -834,11 +834,12 @@ public abstract class VanillaChronicleHash<K,
                     globalMutableStateAddress() + GLOBAL_MUTABLE_STATE_LOCK_OFFSET);
         } catch (IllegalStateException ise) {
             // Todo: This is to provide more info for solving https://github.com/OpenHFT/Chronicle-Map/issues/376
-            final int val = nativeAccess().readInt(null, globalMutableStateAddress() + GLOBAL_MUTABLE_STATE_LOCK_OFFSET);
+            final long lockAddress = globalMutableStateAddress() + GLOBAL_MUTABLE_STATE_LOCK_OFFSET;
+            final int val = nativeAccess().readInt(null, lockAddress);
             System.err.println("Unable to acquire lock!");
             System.err.println("Lock value was = " + val);
-            System.err.format("BS address:   %xd   NTZ: %d%n", bsAddress(), Long.numberOfTrailingZeros(bsAddress()));
-            System.err.format("Lock Address: %xd   NTZ: %d%n", globalMutableStateAddress() + GLOBAL_MUTABLE_STATE_LOCK_OFFSET, Long.numberOfTrailingZeros(globalMutableStateAddress() + GLOBAL_MUTABLE_STATE_LOCK_OFFSET));
+            System.err.format("BS address:   0x%x   NTZ: %d%n", bsAddress(), Long.numberOfTrailingZeros(bsAddress()));
+            System.err.format("Lock Address: 0x%x   NTZ: %d%n", lockAddress, Long.numberOfTrailingZeros(lockAddress));
             System.err.println("ByteStore:");
             System.err.println(bs.bytesForRead().toHexString());
             System.err.println(bs.toDebugString());
