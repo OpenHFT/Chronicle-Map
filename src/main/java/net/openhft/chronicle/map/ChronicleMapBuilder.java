@@ -1341,7 +1341,7 @@ public final class ChronicleMapBuilder<K, V> implements
     @Override
     public ChronicleMapBuilder<K, V> nonTieredSegmentsPercentile(final double nonTieredSegmentsPercentile) {
         if (isNaN(nonTieredSegmentsPercentile) ||
-                0.5 <= nonTieredSegmentsPercentile || nonTieredSegmentsPercentile >= 1.0) {
+                nonTieredSegmentsPercentile <= 0.5 || nonTieredSegmentsPercentile >= 1.0) {
             throw new IllegalArgumentException("nonTieredSegmentsPercentile should be in (0.5, " +
                     "1.0) range, " + nonTieredSegmentsPercentile + " is given");
         }
