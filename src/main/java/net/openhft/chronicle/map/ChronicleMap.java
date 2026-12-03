@@ -302,18 +302,24 @@ public interface ChronicleMap<K, V> extends ConcurrentMap<K, V>,
     }
 
     /**
-     * Verifies if the key/value pair can be safely put in the map and puts it if possible.
+     * Puts an entry subject to the map's limit on chunks per entry.
+     * Once the entry size has been obtained, an entry exceeding the effective chunk
+     * limit is passed to {@code onFailCallback} inside the key's query context.
+     * If the callback returns normally, this operation leaves the stored value
+     * unchanged and returns {@code null}. Other failures, such as exceptions
+     * during serialisation, propagate to the caller.
      * <p>
-     * If the key/value pair are not larger than the segment's tier, then this will perform the same action as {@link #put(Object, Object)}
-     * <p>
-     * Otherwise, if the key/value pair is too large, invokes the given {@code onFailCallback} with the given key and value
-     * as arguments and returns the default return value.
+     * For an entry within the limit the return value follows {@link #put(Object, Object)}.
+     * Use the callback to distinguish an oversized entry from insertion of a new key.
      *
      * @param key            the key to put
      * @param value          the value to put
-     * @param onFailCallback the callback to invoke if the given key and value cannot be put
-     *                       into this map
-     * @return {@code value} if it was put into this map, the default return value otherwise
+     * @param onFailCallback invoked with the key and value when the computed chunk count exceeds the effective limit
+     *                       (see {@link ChronicleMapBuilder#maxChunksPerEntry(int)})
+     * @return the previous value associated with {@code key}, or {@code null} if there was none, as for
+     * {@link #put(Object, Object)} (always {@code null} if the map is configured with
+     * {@link ChronicleMapBuilder#putReturnsNull(boolean) putReturnsNull(true)}); {@code null} if the entry was
+     * too large and {@code onFailCallback} was invoked
      */
     V safePut(final K key, final V value, @NotNull BiConsumer<K, V> onFailCallback);
 }

@@ -234,6 +234,10 @@ public final class ChronicleMapBuilder<K, V> implements
      * create} maps with the specified key and value classes. It makes some assumptions about the size of entries
      * and the marshallers used
      *
+     * <p>
+     * This builder enables {@code putReturnsNull(true)} and {@code removeReturnsNull(true)}.
+     * Use {@code of(...)} or disable those options to retrieve the previous value.
+     *
      * @param keyClass   class object used to infer key type and discover it's properties via
      *                   reflection
      * @param valueClass class object used to infer value type and discover it's properties via
@@ -1258,8 +1262,8 @@ public final class ChronicleMapBuilder<K, V> implements
     /**
      * Configures if the maps created by this {@code ChronicleMapBuilder} should reuse the supplied value
      * to return the previous mapped values on {@link ChronicleMap#putIfAbsent(Object, Object)
-     * ChornicleMap.putIfAbsent(key, value)} calls. <b>It is important to note that if a mapped value is present
-     * for the supplied key, the supplied value will be overridden. </b>
+     * ChronicleMap.putIfAbsent(key, value)} calls. <b>It is important to note that if a mapped value is present
+     * for the supplied key, a reusable supplied value is overwritten. </b>
      * <p>
      * {@link Map#putIfAbsent(Object, Object) Map.putIfAbsent()} returns the previous value, functionality
      * which is rarely used but fairly cheap for simple in-process, on-heap implementations like
@@ -1272,9 +1276,8 @@ public final class ChronicleMapBuilder<K, V> implements
      * By default, {@code ChronicleMap} conforms the general {@code Map} contract and returns the
      * previous mapped value on {@code putIfAbsent()} calls and does not change the supplied value.
      *
-     * @param putIfAbsentUsingValue {@code true} if you want {@link ChronicleMap#putIfAbsent(Object, Object)
-     *                              ChronicleMap.putIfAbsent()} to not return the value that was replaced but
-     *                              instead return {@code null}
+     * @param putIfAbsentUsingValue whether to read the previous value into a reusable supplied object
+     *                              when the key is already present
      * @return this builder back
      * @see #putReturnsNull(boolean)
      */

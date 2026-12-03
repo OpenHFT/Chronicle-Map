@@ -79,8 +79,11 @@ public interface ChronicleHashBuilder<K, H extends ChronicleHash<K, ?, ?, ?>,
      * Set minimum number of segments in hash containers, constructed by this builder. See
      * concurrencyLevel in {@link ConcurrentHashMap}.
      *
-     * @param minSegments the minimum number of segments in containers, constructed by this builder
+     * @param minSegments the minimum number of segments in containers, constructed by this builder,
+     *                    from 1 to 2^30 (1073741824) inclusive
      * @return this builder back
+     * @throws IllegalArgumentException if the given {@code minSegments} is non-positive or greater
+     *                                  than 2^30
      */
     B minSegments(int minSegments);
 
@@ -214,8 +217,8 @@ public interface ChronicleHashBuilder<K, H extends ChronicleHash<K, ?, ?, ?>,
 
     /**
      * Configures how many chunks a single entry, inserted into {@code ChronicleHash}es, created
-     * by this builder, could take. If you try to insert larger entry, {@link IllegalStateException}
-     * is fired. This is useful as self-check, that you configured chunk size right and you
+     * by this builder, could take. If you try to insert larger entry, {@link
+     * IllegalArgumentException} is thrown. This is useful as self-check, that you configured chunk size right and you
      * keys (and values, in {@link ChronicleMap} case) take expected number of bytes. For example,
      * if {@link #constantKeySizeBySample(Object)} is configured or key size is statically known
      * to be constant (boxed primitives, data value generated implementations, {@link Byteable}s,
@@ -225,7 +228,9 @@ public interface ChronicleHashBuilder<K, H extends ChronicleHash<K, ?, ?, ?>,
      * @param maxChunksPerEntry how many chunks a single entry could span at most
      * @return this builder back
      * @throws IllegalArgumentException if the given {@code maxChunksPerEntry} is lesser than 1
-     *                                  or greater than 64
+     * @throws IllegalStateException    if the key size and the value size (in {@link ChronicleMap}
+     *                                  case) are both constant, so max chunks per entry is always 1
+     *                                  and shouldn't be configured manually
      * @see #actualChunkSize(int)
      */
     B maxChunksPerEntry(int maxChunksPerEntry);
@@ -251,7 +256,11 @@ public interface ChronicleHashBuilder<K, H extends ChronicleHash<K, ?, ?, ?>,
      * by <i>load factor</i> to obtain the actual maximum expected number of entries.
      * {@code ChronicleMap} and {@code ChronicleSet} don't have a notion of load factor.
      * <p>
-     * The default target number of entries is 2^20 (~ 1 million).
+     * Automatic sizing of a new container requires a target entry count. If the
+     * builder needs this count and it is unset, creation throws {@link IllegalStateException}.
+     * A Map with its segment count, entries per segment, chunks per segment tier and
+     * chunk size all configured explicitly can be created without calling this method.
+     * Reopening an existing persisted file uses its stored sizing.
      *
      * @param entries the target size of the maps or sets, created by this builder
      * @return this builder back
@@ -381,8 +390,10 @@ public interface ChronicleHashBuilder<K, H extends ChronicleHash<K, ?, ?, ?>,
      * is used as-is, without anything like round-up to the closest power of 2.
      *
      * @param actualSegments the actual number of segments in hash containers, created by
-     *                       this builder
+     *                       this builder, from 1 to 2^30 (1073741824) inclusive
      * @return this builder back
+     * @throws IllegalArgumentException if the given {@code actualSegments} is non-positive or
+     *                                  greater than 2^30
      * @see #minSegments(int)
      * @see #entriesPerSegment(long)
      */
