@@ -41,6 +41,7 @@ import org.jetbrains.annotations.Nullable;
 import java.io.*;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Modifier;
+import java.lang.reflect.Type;
 import java.nio.Buffer;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
@@ -151,6 +152,7 @@ public final class ChronicleMapBuilder<K, V> implements
                 Jvm.error().on(ChronicleMapBuilder.class, corruption.message(), corruption.exception());
             };
     private static final int MAX_BOOTSTRAPPING_HEADER_SIZE = (int) MemoryUnit.KILOBYTES.toBytes(16);
+    private static final boolean CHECK_PERSISTED_TYPES = Jvm.getBoolean("chronicle.map.checkPersistedTypes");
     private static final boolean MAP_CREATION_DEBUG = Jvm.getBoolean("chronicle.map.creation.debug");
     private static final int FILE_LOCK_TIMEOUT = Jvm.getInteger("chronicle.map.file.lock.timeout.secs", 10);
 
@@ -1606,6 +1608,14 @@ public final class ChronicleMapBuilder<K, V> implements
         return sparseFile;
     }
 
+    /**
+     * {@inheritDoc}
+     * <p>Set {@code chronicle.map.checkPersistedTypes=true} before initialising the builder to
+     * compare known stored key and value classes with the types requested on reopen.
+     * A stored class must be assignable to its requested type. This check is off by default.
+     *
+     * @throws IllegalArgumentException if the optional type check detects an incompatible class
+     */
     @Override
     public ChronicleMap<K, V> createPersistedTo(@NotNull final File file) throws IOException {
         // clone() to make this builder instance thread-safe, because createWithFile() method
@@ -1914,6 +1924,10 @@ public final class ChronicleMapBuilder<K, V> implements
             }
 
             final VanillaChronicleMap<K, V, ?> map = wire.getValueIn().typedMarshallable();
+            if (CHECK_PERSISTED_TYPES && !recover) {
+                checkPersistedType(file, "key", keyBuilder.tClass, map.keyType());
+                checkPersistedType(file, "value", valueBuilder.tClass, map.valueType());
+            }
             map.initBeforeMapping(file, raf, headerBuffer.limit(), recover);
 
             final long dataStoreSize = map.globalMutableState().getDataStoreSize();
@@ -1957,6 +1971,12 @@ public final class ChronicleMapBuilder<K, V> implements
             }
             throw Throwables.propagateNotWrapping(t, IOException.class);
         }
+    }
+
+    private static void checkPersistedType(File file, String role, Class<?> requested, Type stored) {
+        if (stored instanceof Class && !requested.isAssignableFrom((Class<?>) stored))
+            throw new IllegalArgumentException("Cannot reopen " + file + " with " + role + " type "
+                    + requested.getTypeName() + ". Stored " + role + " type is " + stored.getTypeName());
     }
 
     private ChronicleMap<K, V> createWithoutFile() {
