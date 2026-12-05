@@ -144,11 +144,14 @@ public interface ChronicleMap<K, V> extends ConcurrentMap<K, V>,
     V acquireUsing(@NotNull K key, V usingValue);
 
     /**
-     * Acquires an update lock and a value for a key.
+     * Acquires a value for a key and holds the segment lock until the returned handle closes.
+     * In the current implementation, this acquires the segment write lock, so any other thread
+     * or process seeking a conflicting lock on any key in that segment must wait for release or
+     * its lock timeout.
      * <p>
      * Lock is released when returned {@link net.openhft.chronicle.core.io.Closeable} object is closed.
      * This method is effectively equivalent to {@link #acquireUsing(Object, Object)} except for the
-     * update lock management policy: {@link #acquireUsing(Object, Object)} releases the lock right away.
+     * lock management policy: {@link #acquireUsing(Object, Object)} releases the lock right away.
      * <p>
      * If the specified key is absent in the map, {@linkplain
      * ChronicleMapBuilder#defaultValueProvider(DefaultValueProvider) default value provider} is
@@ -161,11 +164,11 @@ public interface ChronicleMap<K, V> extends ConcurrentMap<K, V>,
      * <p>
      * Also, if value is not a Byteable or a value-type, changes on {@code usingValue} are
      * not propagated to the map memory right away. Updated {@code usingValue} is written to the map
-     * when the control object is closed, before releasing the update lock.
+     * when the control object is closed, before releasing the segment lock (currently the write lock).
      *
      * @param key the key whose associated value is to be returned
      * @param usingValue the object to read value data in, if present. Can be null
-     * @return Lock control object that releases the update lock on close.
+     * @return Lock control object that releases the segment lock (currently the write lock) on close.
      * @see #acquireUsing(Object, Object)
      */
     @NotNull

@@ -190,6 +190,12 @@ public interface ChronicleHash<K, E extends HashEntry<K>, S extends HashSegmentC
      * After this method call, all methods, querying the {@code ChronicleHash}'s entries, {@link
      * #longSize()} and {@code size()}), throw {@link ChronicleHashClosedException}. {@link #isOpen()} returns {@code false}, {@code close()} itself
      * returns immediately without effects (i.e. repetitive {@code close()}, even from concurrent threads, are safe).
+     * <p>Close outstanding contexts before closing this hash. A close attempted on the same thread
+     * while a {@link #queryContext(Object)}, an {@code acquireContext} handle, or a
+     * {@link #forEachEntry(Consumer)} callback is active throws {@link IllegalStateException}
+     * and leaves this hash open.
+     *
+     * @throws IllegalStateException if the calling thread still holds an open context for this hash
      */
     @Override
     void close();
