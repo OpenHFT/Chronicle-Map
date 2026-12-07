@@ -187,9 +187,15 @@ public interface ChronicleHash<K, E extends HashEntry<K>, S extends HashSegmentC
      * If you won't call this method, memory would be held at least until next garbage
      * collection. This could be a problem if, for example, you target rare garbage collections, but load and drop {@code ChronicleHash}es regularly.
      * <p>
-     * After this method call, all methods, querying the {@code ChronicleHash}'s entries, {@link
-     * #longSize()} and {@code size()}), throw {@link ChronicleHashClosedException}. {@link #isOpen()} returns {@code false}, {@code close()} itself
-     * returns immediately without effects (i.e. repetitive {@code close()}, even from concurrent threads, are safe).
+     * After this method call, all methods requiring an open hash (querying entries, {@link
+     * #longSize()}, {@code size()}, and opening contexts) throw {@link ChronicleHashClosedException}
+     * (a {@link net.openhft.chronicle.core.io.ClosedIllegalStateException}). Passive state checks
+     * such as {@link #isClosed()} and {@link #isOpen()} remain safe at any time ({@link #isOpen()}
+     * returns {@code false}), and {@code close()} itself returns immediately without effects (i.e.
+     * repetitive {@code close()}, even from concurrent threads, are safe).
+     * <p>
+     * Native references and views bound to entries borrow this hash's off-heap storage and are
+     * valid only within the producing context or call while this hash remains open.
      * <p>Close outstanding contexts before closing this hash. A close attempted on the same thread
      * while a {@link #queryContext(Object)}, an {@code acquireContext} handle, or a
      * {@link #forEachEntry(Consumer)} callback is active throws {@link IllegalStateException}

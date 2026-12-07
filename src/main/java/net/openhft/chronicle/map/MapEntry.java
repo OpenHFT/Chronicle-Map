@@ -21,7 +21,10 @@ public interface MapEntry<K, V> extends SetEntry<K> {
     MapContext<K, V, ?> context();
 
     /**
-     * Returns the entry value.
+     * Returns the entry value. Borrowed entry storage and any native reference bound by the
+     * value reader are valid only within this producing entry context while the map remains open.
+     * Copy any values needed before removing or replacing the entry, closing the context, or
+     * closing the map.
      */
     @NotNull
     Data<V> value();
