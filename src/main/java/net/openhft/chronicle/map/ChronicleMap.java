@@ -316,4 +316,17 @@ public interface ChronicleMap<K, V> extends ConcurrentMap<K, V>,
      * @return {@code value} if it was put into this map, the default return value otherwise
      */
     V safePut(final K key, final V value, @NotNull BiConsumer<K, V> onFailCallback);
+
+    /**
+     * Iterates over all map entries with read-only entry views that reject
+     * direct {@link MapEntry#doReplaceValue} and {@link MapEntry#doRemove()} mutations.
+     * <p>
+     * As with {@link #forEachEntry}, a segment is locked against writers while its entries are visited,
+     * so copy what is needed and return quickly.
+     *
+     * @param entryVisitor read-only visitor invoked per entry without modifying map state
+     */
+    default void forEachReadOnlyEntry(@NotNull java.util.function.Consumer<? super MapEntry<K, V>> entryVisitor) {
+        forEachEntry(entry -> entryVisitor.accept(new ReadOnlyMapEntryGuard<>(entry)));
+    }
 }
