@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class CleanupRepeatedPassTest {
     @Test
-    void backgroundCleanupReclaimsTwoSeparateDeletionBatches() throws Exception {
+    void backgroundCleanupReclaimsTwoSeparateDeletionBatches() {
         ChronicleMapBuilder<Integer, Integer> builder = ChronicleMap.of(Integer.class, Integer.class)
                 .entries(32).actualSegments(2).replication((byte) 1);
         ChronicleHashBuilderPrivateAPI<?, ?> config = Jvm.getValue(builder, "privateAPI");
