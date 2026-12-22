@@ -320,6 +320,9 @@ public interface ChronicleMap<K, V> extends ConcurrentMap<K, V>,
      * {@link #put(Object, Object)} (always {@code null} if the map is configured with
      * {@link ChronicleMapBuilder#putReturnsNull(boolean) putReturnsNull(true)}); {@code null} if the entry was
      * too large and {@code onFailCallback} was invoked
+     * @throws IllegalArgumentException if the serialized key or value differs from its configured
+     *         constant size. This check runs before the size-limit callback. A rejected replacement
+     *         leaves the previous value in the map.
      */
     V safePut(final K key, final V value, @NotNull BiConsumer<K, V> onFailCallback);
 }

@@ -377,6 +377,7 @@ public class CompiledReplicatedMapQueryContext<K, V, R> extends ChainingInterfac
     }
 
     private long _MapEntryStages_sizeOfEverythingBeforeValue(long keySize, long valueSize) {
+        this.m().checkEntrySizes(keySize, valueSize);
         return ((this.m().keySizeMarshaller.storingLength(keySize)) + keySize) + (this.m().valueSizeMarshaller.storingLength(valueSize));
     }
 
@@ -3813,6 +3814,7 @@ public class CompiledReplicatedMapQueryContext<K, V, R> extends ChainingInterfac
     }
 
     public long newSizeOfEverythingBeforeValue(Data<V> newValue) {
+        this.m().checkValueSize(newValue.size());
         return ((valueSizeOffset()) + (this.m().valueSizeMarshaller.storingLength(newValue.size()))) - (keySizeOffset());
     }
 
