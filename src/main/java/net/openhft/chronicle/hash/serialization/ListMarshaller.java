@@ -98,6 +98,8 @@ public final class ListMarshaller<T>
     @Override
     public List<T> read(Bytes<?> in, @Nullable List<T> using) {
         int size = in.readInt();
+        if (size < 0 || size > in.readRemaining())
+            throw new IllegalStateException("Invalid List size: " + size + ", readRemaining=" + in.readRemaining());
         if (using == null) {
             using = new ArrayList<>(size);
             for (int i = 0; i < size; i++) {

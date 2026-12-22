@@ -61,6 +61,8 @@ public final class InternalMapFileAnalyzer {
 
             final long hashCode = buffer.getLong();
             final int len = buffer.getInt();
+            if (len < 0 || len > buffer.remaining())
+                throw new IllegalStateException("Invalid self-bootstrapping header length: " + len + ", remaining=" + buffer.remaining());
             final byte[] headerData = new byte[len];
             buffer.get(headerData);
             final String header = new String(headerData, StandardCharsets.UTF_8);
@@ -155,8 +157,10 @@ public final class InternalMapFileAnalyzer {
 
                 final int entrySpacePos = (int) (oldPos + segment * tierSize + tierHashLookupOuterSize + 64 + tierFreeListOuterSize + tierEntrySpaceInnerOffset);
 
+                if (tierHashLookupCapacity < 0 || tierHashLookupCapacity > buffer.remaining())
+                    throw new IllegalStateException("Invalid tierHashLookupCapacity: " + tierHashLookupCapacity + ", remaining=" + buffer.remaining());
                 int usedSlots = 0;
-                for (int hl = 0; hl < tierHashLookupCapacity; hl++) {
+                for (long hl = 0; hl < tierHashLookupCapacity; hl++) {
                     final int pos = buffer.position();
                     final long hlv = unsignedValue(buffer, tierHashLookupSlotSize);
                     if (hlv != 0) {

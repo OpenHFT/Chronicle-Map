@@ -111,8 +111,10 @@ public final class SetMarshaller<T>
     @Override
     public Set<T> read(Bytes<?> in, @Nullable Set<T> using) {
         int size = in.readInt();
+        if (size < 0 || size > in.readRemaining())
+            throw new IllegalStateException("Invalid Set size: " + size + ", readRemaining=" + in.readRemaining());
         if (using == null) {
-            using = new HashSet<>((int) (size / 0.75));
+            using = new HashSet<>((int) Math.min((long) Math.ceil(size / 0.75), Integer.MAX_VALUE));
             for (int i = 0; i < size; i++) {
                 using.add(elementReader.read(in, null));
             }
