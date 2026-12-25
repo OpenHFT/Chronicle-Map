@@ -10,6 +10,7 @@ import java.util.function.IntConsumer;
 @SuppressWarnings({"rawtypes", "unchecked"})
 public final class MapDiagnostics {
 
+    @SuppressWarnings("java:S3077") // Swapped atomically as a package-private test seam; keeping IntConsumer preserves caller compatibility
     static volatile IntConsumer exitHandler = System::exit;
 
     private MapDiagnostics() {
@@ -24,6 +25,7 @@ public final class MapDiagnostics {
      * @param args single-element array containing the path to the persisted map file
      * @throws IOException if reading the map file fails
      */
+    @SuppressWarnings("java:S106") // CLI reports invalid arguments and files to System.err as documented and asserted by MapDiagnosticInputsTest
     public static void main(String[] args) throws IOException {
         if (args == null || args.length != 1) {
             System.err.println("Usage: MapDiagnostics filename");

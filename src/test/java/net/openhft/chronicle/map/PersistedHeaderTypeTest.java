@@ -42,7 +42,7 @@ class PersistedHeaderTypeTest {
         if (ChronicleMapBuilder.CHECK_PERSISTED_TYPES) {
             byte[] before = Files.readAllBytes(file.toPath());
             IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
-                    () -> builder.createPersistedTo(file).close());
+                    () -> openAndClose(builder, file));
             assertTrue(error.getMessage().contains(role + " type " + requested.getTypeName()));
             assertTrue(error.getMessage().contains("Stored " + role + " type is " + stored.getTypeName()));
             assertArrayEquals(before, Files.readAllBytes(file.toPath()));
@@ -52,6 +52,10 @@ class PersistedHeaderTypeTest {
         try (ChronicleMap<Integer, String> original = ChronicleMap.of(Integer.class, String.class).createPersistedTo(file)) {
             assertEquals("first", original.get(1));
         }
+    }
+
+    private static <K, V> void openAndClose(ChronicleMapBuilder<K, V> builder, File file) throws Exception {
+        builder.createPersistedTo(file).close();
     }
 
     @Test

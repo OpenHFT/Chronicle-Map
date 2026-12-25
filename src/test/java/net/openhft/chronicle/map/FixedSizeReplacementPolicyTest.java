@@ -37,8 +37,9 @@ class FixedSizeReplacementPolicyTest {
         try (ChronicleMap<byte[], byte[]> map = open(replicated)) {
             map.put(key, original);
             for (int length : new int[]{7, 9, 128}) {
+                byte[] invalid = bytes(length, 4);
                 assertThrows(IllegalArgumentException.class,
-                        () -> map.safePut(key, bytes(length, 4), (k, v) -> callbacks.incrementAndGet()));
+                        () -> map.safePut(key, invalid, (k, v) -> callbacks.incrementAndGet()));
                 assertEquals(0, callbacks.get());
                 assertArrayEquals(original, map.get(key));
             }

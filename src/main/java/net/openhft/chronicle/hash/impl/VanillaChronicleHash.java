@@ -822,6 +822,7 @@ public abstract class VanillaChronicleHash<K,
         return bsAddress() + headerSize;
     }
 
+    @SuppressWarnings("java:S106") // Diagnostics are written to System.err and asserted by GlobalMutableStateLockDiagnosticsTest
     public void globalMutableStateLock() {
         throwExceptionIfClosed();
 

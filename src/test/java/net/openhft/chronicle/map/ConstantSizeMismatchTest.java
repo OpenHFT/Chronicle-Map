@@ -84,12 +84,18 @@ class ConstantSizeMismatchTest {
 
     @Test
     void rejectedPutsDoNotUseUpTheMap() {
+        byte[] shortKey = bytes(4, 1);
+        byte[] longKey = bytes(9, 1);
+        byte[] validKey = bytes(8, 1);
+        byte[] shortValue = bytes(4, 100);
+        byte[] longValue = bytes(12, 100);
+        byte[] validValue = bytes(8, 100);
         try (ChronicleMap<byte[], byte[]> map = newMap()) {
             for (int i = 0; i < 1_000; i++) {
-                assertThrows(IllegalArgumentException.class, () -> map.put(bytes(4, 1), bytes(8, 100)));
-                assertThrows(IllegalArgumentException.class, () -> map.put(bytes(8, 1), bytes(4, 100)));
-                assertThrows(IllegalArgumentException.class, () -> map.put(bytes(9, 1), bytes(8, 100)));
-                assertThrows(IllegalArgumentException.class, () -> map.put(bytes(8, 1), bytes(12, 100)));
+                assertThrows(IllegalArgumentException.class, () -> map.put(shortKey, validValue));
+                assertThrows(IllegalArgumentException.class, () -> map.put(validKey, shortValue));
+                assertThrows(IllegalArgumentException.class, () -> map.put(longKey, validValue));
+                assertThrows(IllegalArgumentException.class, () -> map.put(validKey, longValue));
             }
             for (int i = 0; i < 100; i++)
                 map.put(bytes(8, i), bytes(8, 100 + i));

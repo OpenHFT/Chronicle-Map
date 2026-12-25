@@ -8,11 +8,11 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-public class StopBitSizeRangeTest {
+class StopBitSizeRangeTest {
     private final StopBitSizeMarshaller sizes = StopBitSizeMarshaller.INSTANCE;
 
     @Test
-    public void singletonLengthsMatchTheirEncoding() {
+    void singletonLengthsMatchTheirEncoding() {
         assertEquals(5, sizes.minStoringLengthOfSizesInRange(4294967295L, 4294967295L));
         assertEquals(6, sizes.minStoringLengthOfSizesInRange(-4294967295L, -4294967295L));
         for (long n : new long[]{Long.MIN_VALUE, -4294967295L, -1, 0, 127, 128, 4294967295L, Long.MAX_VALUE}) {
@@ -22,7 +22,7 @@ public class StopBitSizeRangeTest {
     }
 
     @Test
-    public void usesTheShortestEncodingInsideEachRange() {
+    void usesTheShortestEncodingInsideEachRange() {
         assertEquals(1, sizes.minStoringLengthOfSizesInRange(Long.MIN_VALUE, Long.MAX_VALUE - 1));
         for (long lo : new long[]{-200, -130, -2, 125, 4294967295L}) {
             int shortest = Integer.MAX_VALUE;
@@ -34,7 +34,7 @@ public class StopBitSizeRangeTest {
     }
 
     @Test
-    public void requiresOrderedEndpoints() {
+    void requiresOrderedEndpoints() {
         assertThrows(IllegalArgumentException.class,
                 () -> sizes.minStoringLengthOfSizesInRange(Long.MAX_VALUE, Long.MIN_VALUE));
     }
