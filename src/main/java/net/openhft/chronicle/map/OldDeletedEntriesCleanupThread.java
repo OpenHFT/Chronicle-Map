@@ -233,6 +233,7 @@ class OldDeletedEntriesCleanupThread extends Thread
             if (remaining <= 0) {
                 if (interrupted)
                     Thread.currentThread().interrupt();
+                // After this exception the cleaner has stopped (shutdown remains true), so close the map again.
                 throw new IllegalStateException(
                         "Cleanup thread did not stop within " +
                                 TimeUnit.NANOSECONDS.toMillis(closeJoinTimeoutNanos) +
