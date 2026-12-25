@@ -152,7 +152,12 @@ public final class ChronicleMapBuilder<K, V> implements
                 Jvm.error().on(ChronicleMapBuilder.class, corruption.message(), corruption.exception());
             };
     private static final int MAX_BOOTSTRAPPING_HEADER_SIZE = (int) MemoryUnit.KILOBYTES.toBytes(16);
-    private static final boolean CHECK_PERSISTED_TYPES = Jvm.getBoolean("chronicle.map.checkPersistedTypes");
+    // Early-access fix (CORE-115): enabled by -Dchronicle.ea=true unless -Dchronicle.map.checkPersistedTypes=false.
+    static final boolean CHECK_PERSISTED_TYPES = defaultCheckPersistedTypes();
+
+    static boolean defaultCheckPersistedTypes() {
+        return Jvm.getBoolean("chronicle.map.checkPersistedTypes", Jvm.getBoolean("chronicle.ea"));
+    }
     private static final boolean MAP_CREATION_DEBUG = Jvm.getBoolean("chronicle.map.creation.debug");
     private static final int FILE_LOCK_TIMEOUT = Jvm.getInteger("chronicle.map.file.lock.timeout.secs", 10);
 
@@ -1607,9 +1612,11 @@ public final class ChronicleMapBuilder<K, V> implements
 
     /**
      * {@inheritDoc}
-     * <p>Set {@code chronicle.map.checkPersistedTypes=true} before initialising the builder to
-     * compare known stored key and value classes with the types requested on reopen.
-     * A stored class must be assignable to its requested type. This check is off by default.
+     * <p>Early Access: enabled when {@code -Dchronicle.ea=true} unless
+     * {@code -Dchronicle.map.checkPersistedTypes=false} is set. Set
+     * {@code chronicle.map.checkPersistedTypes=true} before initialising the builder to compare
+     * known stored key and value classes with the types requested on reopen.
+     * A stored class must be assignable to its requested type.
      *
      * @throws IllegalArgumentException if the optional type check detects an incompatible class
      */
