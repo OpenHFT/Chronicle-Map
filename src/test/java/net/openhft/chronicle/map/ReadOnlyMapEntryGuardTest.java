@@ -31,6 +31,9 @@ class ReadOnlyMapEntryGuardTest {
                 assertThrows(UnsupportedOperationException.class, entry::doRemove);
                 assertThrows(UnsupportedOperationException.class,
                         () -> entry.doReplaceValue(entry.context().wrapValueAsData("mutated")));
+                assertThrows(UnsupportedOperationException.class, () -> entry.context().remove(entry));
+                assertThrows(UnsupportedOperationException.class,
+                        () -> entry.context().replaceValue(entry, entry.context().wrapValueAsData("mutated")));
             });
             assertEquals("alpha", seenKey.get());
             assertEquals("beta", seenVal.get());

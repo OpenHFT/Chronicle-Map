@@ -346,6 +346,9 @@ public interface ChronicleMap<K, V> extends ConcurrentMap<K, V>,
     /**
      * Iterates over all map entries with read-only entry views that reject
      * direct {@link MapEntry#doReplaceValue(Data)} and {@link MapEntry#doRemove()} mutations.
+     * <p>
+     * As with {@link #forEachEntry}, a segment is locked against writers while its entries are visited,
+     * so copy what is needed and return quickly.
      *
      * @param entryVisitor read-only visitor invoked per entry without modifying map state
      */
