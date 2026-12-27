@@ -314,6 +314,9 @@ public interface ChronicleMap<K, V> extends ConcurrentMap<K, V>,
      * @param onFailCallback the callback to invoke if the given key and value cannot be put
      *                       into this map
      * @return {@code value} if it was put into this map, the default return value otherwise
+     * @throws IllegalArgumentException if the serialized key or value differs from its configured
+     *         constant size. This check runs before the size-limit callback. A rejected replacement
+     *         leaves the previous value in the map.
      */
     V safePut(final K key, final V value, @NotNull BiConsumer<K, V> onFailCallback);
 }

@@ -203,6 +203,39 @@ public class VanillaChronicleMap<K, V, R>
         cxt = null;
     }
 
+    /**
+     * Rejects a key or value size that its size marshaller cannot store, for example a size other than the constant
+     * size, before any chunk is allocated for the entry. A constant-size key or value that is too short and one that is
+     * too long then fail in the same way, and a rejected insert leaves nothing allocated.
+     *
+     * @throws IllegalArgumentException if either size cannot be stored
+     */
+    public final void checkEntrySizes(final long keySize, final long valueSize) {
+        checkStorableSize(keySizeMarshaller, keySize, "key");
+        checkStorableSize(valueSizeMarshaller, valueSize, "value");
+    }
+
+    /**
+     * Value-only form of {@link #checkEntrySizes(long, long)}, used when a value is replaced.
+     *
+     * @throws IllegalArgumentException if the size cannot be stored
+     */
+    public final void checkValueSize(final long valueSize) {
+        checkStorableSize(valueSizeMarshaller, valueSize, "value");
+    }
+
+    private void checkStorableSize(final SizeMarshaller sizeMarshaller, final long size, final String role) {
+        final long min = sizeMarshaller.minStorableSize();
+        final long max = sizeMarshaller.maxStorableSize();
+        if (size >= min && size <= max)
+            return;
+        if (min == max)
+            throw new IllegalArgumentException(toIdentityString() + ": " + role + " sizeToWrite: " + size +
+                    ", constant size should be: " + min);
+        throw new IllegalArgumentException(toIdentityString() + ": " + role + " size " + size +
+                " is outside the range " + min + ".." + max + " storable by " + sizeMarshaller);
+    }
+
     public final V checkValue(final Object value) {
         final Class<V> valueClass = valueClass();
         if (!valueClass.isInstance(value)) {
