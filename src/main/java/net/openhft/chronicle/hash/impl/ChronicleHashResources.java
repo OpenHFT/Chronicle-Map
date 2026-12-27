@@ -26,6 +26,7 @@ public abstract class ChronicleHashResources implements Runnable {
     private static final int OPEN = 0;
     private static final int PARTIALLY_CLOSED = 1;
     private static final int COMPLETELY_CLOSED = 2;
+    private static final int RETRY_BEFORE_UNMAP = 3;
 
     /**
      * This field is volatile and {@link #closed()} accessor is not synchronized, because it
@@ -49,7 +50,9 @@ public abstract class ChronicleHashResources implements Runnable {
     }
 
     final synchronized long totalMemory() {
-        if (closed())
+        //! PublicCloseRetryTest verifies that an incomplete close still accounts for the
+        //! mappings. The release loop has not yet touched the memory resource list in this state.
+        if (closed() && !canRetryClose())
             return 0L;
         long totalMemory = 0L;
         //noinspection ForLoopReplaceableByForEach -- allocation-free looping
@@ -61,6 +64,10 @@ public abstract class ChronicleHashResources implements Runnable {
 
     final boolean closed() {
         return state != OPEN;
+    }
+
+    final boolean canRetryClose() {
+        return state == RETRY_BEFORE_UNMAP;
     }
 
     private void checkOpen() {
@@ -227,7 +234,11 @@ public abstract class ChronicleHashResources implements Runnable {
         // unreachable, that means no contexts are accessing it anymore and the problem with closing
         // contexts could probably be StackOverflowError or other exotic Error, so in this case we
         // try to close the system resources anyway.
-        if (thrown == null || releaseFromCleaner) {
+        if (thrown != null && !releaseFromCleaner) {
+            //! PublicCloseRetryTest injects a failure before native release. Successfully closed
+            //! slots are already cleared. Never replay an uncertain free or unmap.
+            state = RETRY_BEFORE_UNMAP;
+        } else {
             try {
                 thrown = releaseSystemResources(thrown);
             } catch (Throwable stackOverflowError) {

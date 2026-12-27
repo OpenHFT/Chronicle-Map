@@ -269,7 +269,9 @@ public final class CanonicalRandomAccessFiles {
         }
 
         int release() {
-            final int cnt = --refCount;
+            //! RetryFileLockReleaseTest forces the final unlock to fail once. Consuming the
+            //! reference before release succeeds makes the retry underflow and leak the lock.
+            final int cnt = refCount - 1;
             if (cnt == 0) {
                 try {
                     fileLock.release();
@@ -280,6 +282,7 @@ public final class CanonicalRandomAccessFiles {
             if (cnt < 0)
                 throw new IllegalStateException("Ref counter was " + cnt);
 
+            refCount = cnt;
             return cnt;
         }
 

@@ -707,6 +707,12 @@ public abstract class VanillaChronicleHash<K,
         }
     }
 
+    @Override
+    protected boolean canRetryClose(Throwable failure) {
+        //! PublicCloseRetryTest exercises recovery through public close() while rejecting map access.
+        return resources != null && resources.canRetryClose();
+    }
+
     /**
      * Rejects a close requested from inside one of the calling thread's own unfinished contexts.
      *

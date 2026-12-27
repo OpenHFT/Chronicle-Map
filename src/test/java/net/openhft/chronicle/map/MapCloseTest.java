@@ -3,7 +3,9 @@
  */
 package net.openhft.chronicle.map;
 
+import net.openhft.chronicle.core.Jvm;
 import net.openhft.chronicle.hash.ChronicleHashClosedException;
+import net.openhft.chronicle.hash.impl.ChronicleHashResources;
 import net.openhft.chronicle.hash.impl.stage.hash.ChainingInterface;
 import org.junit.jupiter.api.Test;
 
@@ -70,7 +72,16 @@ class MapCloseTest {
 
     @Test
     void closeWithContextInAnotherThreadTest() throws InterruptedException {
-        LOCK_TIMEOUT_SECONDS = 2;
+        int previousTimeout = LOCK_TIMEOUT_SECONDS;
+        try {
+            LOCK_TIMEOUT_SECONDS = 2;
+            closeWithContextInAnotherThread();
+        } finally {
+            LOCK_TIMEOUT_SECONDS = previousTimeout;
+        }
+    }
+
+    private void closeWithContextInAnotherThread() throws InterruptedException {
         ChronicleMap<Integer, Integer> map =
                 of(Integer.class, Integer.class).entries(1).create();
         Object lock = new Object();
@@ -93,7 +104,8 @@ class MapCloseTest {
         }
         latch2.await();
         map.close();
-        LOCK_TIMEOUT_SECONDS = 60;
+        ChronicleHashResources resources = Jvm.getValue(map, "resources");
+        assertNull(Jvm.getValue(resources, "memoryResources"), "second close must release the mapping");
     }
 
     @Test

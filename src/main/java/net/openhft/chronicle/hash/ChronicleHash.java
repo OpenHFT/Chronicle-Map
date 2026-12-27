@@ -191,8 +191,10 @@ public interface ChronicleHash<K, E extends HashEntry<K>, S extends HashSegmentC
      * #longSize()}, {@code size()}, and opening contexts) throw {@link ChronicleHashClosedException}
      * (a {@link net.openhft.chronicle.core.io.ClosedIllegalStateException}). Passive state checks
      * such as {@link #isClosed()} and {@link #isOpen()} remain safe at any time ({@link #isOpen()}
-     * returns {@code false}), and {@code close()} itself returns immediately without effects (i.e.
-     * repetitive {@code close()}, even from concurrent threads, are safe).
+     * returns {@code false}). A successful close is idempotent (repetitive {@code close()}, even
+     * from concurrent threads, are safe). If cleanup fails before any native release, a later
+     * {@code close()} can resume outstanding work without reopening the container.
+     * A warning identifies incomplete cleanup that can be retried.
      * <p>
      * Native references and views bound to entries borrow this hash's off-heap storage and are
      * valid only within the producing context or call while this hash remains open.
