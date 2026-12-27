@@ -35,6 +35,29 @@ class VanillaChronicleHashChunkAndMapOverflowTest {
     }
 
     @Test
+    void inChunksIsExactOrThrowsForSmallChunkSizes() {
+        for (int chunkSize : new int[]{1, 2, 4, 8}) {
+            try (ChronicleMap<CharSequence, CharSequence> map = ChronicleMap
+                    .of(CharSequence.class, CharSequence.class)
+                    .averageKeySize(8)
+                    .averageValueSize(8)
+                    .actualChunkSize(chunkSize)
+                    .entries(64)
+                    .create()) {
+                VanillaChronicleHash<?, ?, ?, ?> hash = (VanillaChronicleHash<?, ?, ?, ?>) map;
+                assertEquals(chunkSize, hash.chunkSize);
+                for (long size : new long[]{Integer.MAX_VALUE - 1L, Integer.MAX_VALUE, 1L << 31, (1L << 31) + 1, 1L << 32}) {
+                    long expected = (size + chunkSize - 1) / chunkSize;
+                    if (expected > Integer.MAX_VALUE)
+                        assertThrows(ArithmeticException.class, () -> hash.inChunks(size));
+                    else
+                        assertEquals(expected, hash.inChunks(size), "chunkSize=" + chunkSize + ", size=" + size);
+                }
+            }
+        }
+    }
+
+    @Test
     void mapRejectsOverflowingMinFileSize(@TempDir Path dir) throws Exception {
         Path file = dir.resolve("overflow.cmap");
         try (ChronicleMap<Integer, Integer> map = ChronicleMap

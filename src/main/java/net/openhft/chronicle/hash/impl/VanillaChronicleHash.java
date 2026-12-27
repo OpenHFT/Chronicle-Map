@@ -835,12 +835,19 @@ public abstract class VanillaChronicleHash<K,
             throw new IllegalArgumentException("sizeInBytes must be non-negative: " + sizeInBytes);
         if (chunkSize <= 0)
             throw new IllegalStateException("chunkSize must be positive: " + chunkSize);
+        // TODO optimise for the case when chunkSize is power of 2, that is default (and often) now
         if (sizeInBytes <= chunkSize)
             return 1;
-        long chunks = sizeInBytes / chunkSize;
-        if ((sizeInBytes % chunkSize) != 0)
-            chunks = Math.addExact(chunks, 1L);
-        return Math.toIntExact(chunks);
+
+        // todo: we have added padding to prevent the chunks getting corrupted see - net.openhft.chronicle.map.MissSizedMapsTest
+
+        // Rounding up from the last byte cannot overflow, unlike adding chunkSize - 1 to the size.
+        final long lastByte = sizeInBytes - 1;
+        // int division is MUCH faster than long on Intel CPUs
+        // Integer.MAX_VALUE itself is excluded, because with a chunk size of 1 adding 1 would overflow.
+        if (lastByte < Integer.MAX_VALUE)
+            return (int) lastByte / (int) chunkSize + 1;
+        return Math.toIntExact(lastByte / chunkSize + 1);
     }
 
     public final int size() {
