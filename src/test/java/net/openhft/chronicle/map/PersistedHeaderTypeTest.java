@@ -5,6 +5,8 @@ package net.openhft.chronicle.map;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.api.parallel.Resources;
 
 import java.io.File;
 import java.nio.file.Files;
@@ -37,10 +39,10 @@ class PersistedHeaderTypeTest {
                                       Class<?> requested, Class<?> stored) throws Exception {
         File file = stored();
         ChronicleMapBuilder<K, V> builder = ChronicleMap.of(key, value);
-        if (Boolean.getBoolean("chronicle.map.checkPersistedTypes")) {
+        if (ChronicleMapBuilder.CHECK_PERSISTED_TYPES) {
             byte[] before = Files.readAllBytes(file.toPath());
             IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
-                    () -> builder.createPersistedTo(file).close());
+                    () -> openAndClose(builder, file));
             assertTrue(error.getMessage().contains(role + " type " + requested.getTypeName()));
             assertTrue(error.getMessage().contains("Stored " + role + " type is " + stored.getTypeName()));
             assertArrayEquals(before, Files.readAllBytes(file.toPath()));
@@ -49,6 +51,33 @@ class PersistedHeaderTypeTest {
         }
         try (ChronicleMap<Integer, String> original = ChronicleMap.of(Integer.class, String.class).createPersistedTo(file)) {
             assertEquals("first", original.get(1));
+        }
+    }
+
+    private static <K, V> void openAndClose(ChronicleMapBuilder<K, V> builder, File file) throws Exception {
+        builder.createPersistedTo(file).close();
+    }
+
+    @Test
+    @ResourceLock(Resources.SYSTEM_PROPERTIES)
+    void checkPersistedTypesDefaultsToChronicleEaAndAllowsOverride() {
+        String key = "chronicle.map.checkPersistedTypes";
+        String prevKey = System.clearProperty(key);
+        String prevEa = System.clearProperty("chronicle.ea");
+        try {
+            assertFalse(ChronicleMapBuilder.defaultCheckPersistedTypes());
+            System.setProperty("chronicle.ea", "true");
+            assertTrue(ChronicleMapBuilder.defaultCheckPersistedTypes());
+            System.setProperty(key, "false");
+            assertFalse(ChronicleMapBuilder.defaultCheckPersistedTypes());
+            System.setProperty("chronicle.ea", "false");
+            System.setProperty(key, "true");
+            assertTrue(ChronicleMapBuilder.defaultCheckPersistedTypes());
+        } finally {
+            if (prevKey == null) System.clearProperty(key);
+            else System.setProperty(key, prevKey);
+            if (prevEa == null) System.clearProperty("chronicle.ea");
+            else System.setProperty("chronicle.ea", prevEa);
         }
     }
 

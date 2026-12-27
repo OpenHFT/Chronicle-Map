@@ -7,8 +7,8 @@ import net.openhft.chronicle.map.ChronicleMap;
 import org.junit.jupiter.api.Test;
 
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.io.PrintStream;
-import java.io.UnsupportedEncodingException;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -16,22 +16,22 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-public class GlobalMutableStateLockDiagnosticsTest {
+class GlobalMutableStateLockDiagnosticsTest {
 
     private static final Pattern ADDRESS_LINE =
             Pattern.compile("^(BS address: {3}|Lock Address: )0x([0-9a-f]+) {3}NTZ: (\\d+)$", Pattern.MULTILINE);
 
     @Test
-    public void lockFailureDiagnosticsPrintHexAddressesWithoutTrailingD() throws UnsupportedEncodingException {
+    void lockFailureDiagnosticsPrintHexAddressesWithoutTrailingD() throws IOException {
         try (ChronicleMap<Long, Long> map = ChronicleMap.of(Long.class, Long.class).entries(100).create()) {
             VanillaChronicleHash<?, ?, ?, ?> hash = (VanillaChronicleHash<?, ?, ?, ?>) map;
             long bsAddress = hash.bsAddress();
             String err;
             hash.globalMutableStateLock();
-            try {
+            try (ByteArrayOutputStream buf = new ByteArrayOutputStream();
+                 PrintStream capture = new PrintStream(buf, true, "ISO-8859-1")) {
                 PrintStream oldErr = System.err;
-                ByteArrayOutputStream buf = new ByteArrayOutputStream();
-                System.setErr(new PrintStream(buf, true, "ISO-8859-1"));
+                System.setErr(capture);
                 try {
                     // the lock is not re-entrant, so a second acquire times out and prints diagnostics
                     assertThrows(IllegalStateException.class, hash::globalMutableStateLock);

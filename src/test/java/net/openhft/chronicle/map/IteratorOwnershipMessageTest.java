@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class IteratorOwnershipMessageTest {
     @Test
-    void foreignFirstAccessNamesTheCreatingThreadRequirement() throws Exception {
+    void foreignFirstAccessNamesTheCreatingThreadRequirement() {
         try (ChronicleMap<Integer, Integer> map = ChronicleMap.of(Integer.class, Integer.class)
                 .entries(4).create()) {
             map.put(1, 2);
