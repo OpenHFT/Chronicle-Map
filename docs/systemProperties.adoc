@@ -36,12 +36,12 @@ They are treated as enabled if the key is present with no value, `true` or `yes`
 
 | `chronicle.map.disable.locking`
 | `false`
-| Disables Chronicle Map file locking. When `true`, shared and exclusive locks are not acquired, which may be required on platforms without reliable file locking but removes protection against concurrent writers.
+| Controls Chronicle Map file locking. The value `shared` disables shared locks and keeps exclusive locks enabled. The value `true` disables both kinds of lock and removes protection against concurrent writers. Windows uses no shared locks.
 | `USE_EXCLUSIVE_LOCKING`, `USE_SHARED_LOCKING` (derived `boolean` flags)
 
 | `net.openhft.chronicle.map.lockTimeoutSeconds`
 | `60`
-| Overrides the global timeout, in seconds, used when waiting for segment level locks in multi-process use. If this timeout is exceeded an `InterProcessDeadLockException` is thrown with guidance on possible causes.
+| Overrides the global timeout, in seconds, used when waiting for segment level locks in multi-process use. A malformed integer logs a warning and uses the default. Zero and negative values allow an immediate lock attempt. If acquisition fails within the configured timeout, the locking operation throws `InterProcessDeadLockException`.
 | `LOCK_TIMEOUT_SECONDS` (`int`)
 |===
 
