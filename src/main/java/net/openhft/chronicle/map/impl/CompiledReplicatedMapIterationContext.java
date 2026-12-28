@@ -1818,6 +1818,15 @@ public class CompiledReplicatedMapIterationContext<K, V, R> extends ChainingInte
 
     }
 
+    public void freeInTier(int prevTier, long prevTierIndex, long prevTierBaseAddr, long fromPos, int chunks) {
+        int currentTier = this.tier();
+        long currentTierIndex = this.tierIndex();
+        long currentTierBaseAddr = this.tierBaseAddr();
+        initSegmentTier(prevTier, prevTierIndex, prevTierBaseAddr);
+        this.freeGuarded(fromPos, chunks);
+        initSegmentTier(currentTier, currentTierIndex, currentTierBaseAddr);
+    }
+
     public void freeExtra(long pos, int oldChunks, int newChunks) {
         long from = pos + newChunks;
         freeList.clearRange(from, (pos + oldChunks));
@@ -2872,18 +2881,24 @@ public class CompiledReplicatedMapIterationContext<K, V, R> extends ChainingInte
     @Override
     public long alloc(int chunks, long prevPos, int prevChunks) {
         long ret = this.allocReturnCodeGuarded(chunks);
-        if (prevPos >= 0)
-            this.freeGuarded(prevPos, prevChunks);
+        if (ret >= 0) {
+            if (prevPos >= 0)
+                this.freeGuarded(prevPos, prevChunks);
 
-        if (ret >= 0)
             return ret;
-
+        }
+        int alreadyAttemptedTier = this.tier();
+        long alreadyAttemptedTierIndex = this.tierIndex();
+        long alreadyAttemptedTierBaseAddr = this.tierBaseAddr();
         while (true) {
             this.nextTier();
             ret = this.allocReturnCodeGuarded(chunks);
-            if (ret >= 0)
-                return ret;
+            if (ret >= 0) {
+                if (prevPos >= 0)
+                    this.freeInTier(alreadyAttemptedTier, alreadyAttemptedTierIndex, alreadyAttemptedTierBaseAddr, prevPos, prevChunks);
 
+                return ret;
+            }
         }
     }
 
@@ -4576,8 +4591,17 @@ public class CompiledReplicatedMapIterationContext<K, V, R> extends ChainingInte
         this.checkOnEachPublicOperation();
         if (this.entryDeleted()) {
             try {
+                int deletedTier = this.tier();
+                long deletedTierIndex = this.tierIndex();
+                long deletedTierBaseAddr = this.tierBaseAddr();
                 this.tierDeleted(((this.tierDeleted()) - 1));
-                this.innerDefaultReplaceValue(value);
+                try {
+                    this.innerDefaultReplaceValue(value);
+                } catch (RuntimeException refused) {
+                    this.initSegmentTier(deletedTier, deletedTierIndex, deletedTierBaseAddr);
+                    this.tierDeleted(((this.tierDeleted()) + 1));
+                    throw refused;
+                }
                 this.incrementModCountGuarded();
                 this.writeEntryPresent();
                 this.updatedReplicationStateOnPresentEntry();

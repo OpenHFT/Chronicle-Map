@@ -732,6 +732,19 @@ public abstract class SegmentStages implements SegmentLock, LocksInterface {
             lowestPossiblyFreeChunk(fromPos);
     }
 
+    /**
+     * Frees chunks of an entry which was moved to another tier, and returns to the current tier.
+     */
+    public void freeInTier(int prevTier, long prevTierIndex, long prevTierBaseAddr,
+                           long fromPos, int chunks) {
+        int currentTier = tier;
+        long currentTierIndex = tierIndex;
+        long currentTierBaseAddr = tierBaseAddr;
+        initSegmentTier(prevTier, prevTierIndex, prevTierBaseAddr);
+        free(fromPos, chunks);
+        initSegmentTier(currentTier, currentTierIndex, currentTierBaseAddr);
+    }
+
     @Stage("Segment")
     public void freeExtra(long pos, int oldChunks, int newChunks) {
         long from = pos + newChunks;

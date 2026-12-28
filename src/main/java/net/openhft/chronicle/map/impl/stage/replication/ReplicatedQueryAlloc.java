@@ -78,21 +78,16 @@ public class ReplicatedQueryAlloc extends QueryAlloc {
                     if (prevPos >= 0) {
                         if (visitingFirstAttemptedTier) {
                             s.free(prevPos, prevChunks);
-                        } else if (s.tier < firstAttemptedTier) {
-                            int currentTier = s.tier;
-                            long currentTierIndex = s.tierIndex;
-                            long currentTierBaseAddr = s.tierBaseAddr;
-                            s.initSegmentTier(firstAttemptedTier, firstAttemptedTierIndex,
-                                    firstAttemptedTierBaseAddr);
-                            s.free(prevPos, prevChunks);
-                            s.initSegmentTier(currentTier, currentTierIndex, currentTierBaseAddr);
+                        } else {
+                            s.freeInTier(firstAttemptedTier, firstAttemptedTierIndex,
+                                    firstAttemptedTierBaseAddr, prevPos, prevChunks);
                         }
                     }
                     return ret;
                 }
             }
-            if (visitingFirstAttemptedTier && prevPos >= 0)
-                s.free(prevPos, prevChunks);
+            // nextTier() can refuse to allocate a tier. The previous chunks are not freed before that,
+            // because the hash lookup slot still points to them.
             s.nextTier();
         }
     }

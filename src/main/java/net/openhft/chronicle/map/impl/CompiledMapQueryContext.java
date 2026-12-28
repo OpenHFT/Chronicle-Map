@@ -1840,6 +1840,15 @@ public class CompiledMapQueryContext<K, V, R> extends ChainingInterface implemen
 
     }
 
+    public void freeInTier(int prevTier, long prevTierIndex, long prevTierBaseAddr, long fromPos, int chunks) {
+        int currentTier = this.tier();
+        long currentTierIndex = this.tierIndex();
+        long currentTierBaseAddr = this.tierBaseAddr();
+        initSegmentTier(prevTier, prevTierIndex, prevTierBaseAddr);
+        this.freeGuarded(fromPos, chunks);
+        initSegmentTier(currentTier, currentTierIndex, currentTierBaseAddr);
+    }
+
     public void freeExtra(long pos, int oldChunks, int newChunks) {
         long from = pos + newChunks;
         freeList.clearRange(from, (pos + oldChunks));
@@ -3470,20 +3479,25 @@ public class CompiledMapQueryContext<K, V, R> extends ChainingInterface implemen
     @Override
     public long alloc(int chunks, long prevPos, int prevChunks) {
         long ret = this.allocReturnCodeGuarded(chunks);
-        if (prevPos >= 0)
-            this.freeGuarded(prevPos, prevChunks);
+        if (ret >= 0) {
+            if (prevPos >= 0)
+                this.freeGuarded(prevPos, prevChunks);
 
-        if (ret >= 0)
             return ret;
-
+        }
         int alreadyAttemptedTier = this.tier();
+        long alreadyAttemptedTierIndex = this.tierIndex();
+        long alreadyAttemptedTierBaseAddr = this.tierBaseAddr();
         this.goToFirstTier();
         while (true) {
             if ((this.tier()) != alreadyAttemptedTier) {
                 ret = this.allocReturnCodeGuarded(chunks);
-                if (ret >= 0)
-                    return ret;
+                if (ret >= 0) {
+                    if (prevPos >= 0)
+                        this.freeInTier(alreadyAttemptedTier, alreadyAttemptedTierIndex, alreadyAttemptedTierBaseAddr, prevPos, prevChunks);
 
+                    return ret;
+                }
             } 
             this.nextTier();
         }

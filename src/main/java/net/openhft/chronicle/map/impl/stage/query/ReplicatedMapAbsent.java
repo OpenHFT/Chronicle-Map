@@ -40,8 +40,18 @@ public abstract class ReplicatedMapAbsent<K, V> extends MapAbsent<K, V> {
                 ks.setSearchState(PRESENT);
                 q.initPresenceOfEntry(EntryPresence.PRESENT);
             } else {
+                int deletedTier = s.tier;
+                long deletedTierIndex = s.tierIndex;
+                long deletedTierBaseAddr = s.tierBaseAddr;
                 s.tierDeleted(s.tierDeleted() - 1);
-                e.innerDefaultReplaceValue(value);
+                try {
+                    e.innerDefaultReplaceValue(value);
+                } catch (RuntimeException refused) {
+                    // the entry is still deleted in the tier where it was
+                    s.initSegmentTier(deletedTier, deletedTierIndex, deletedTierBaseAddr);
+                    s.tierDeleted(s.tierDeleted() + 1);
+                    throw refused;
+                }
                 e.updatedReplicationStateOnPresentEntry();
             }
             s.incrementModCount();

@@ -147,8 +147,18 @@ public abstract class ReplicatedMapSegmentIteration<K, V, R> extends MapSegmentI
         checkOnEachPublicOperation.checkOnEachPublicOperation();
         if (e.entryDeleted()) {
             try {
+                int deletedTier = s.tier;
+                long deletedTierIndex = s.tierIndex;
+                long deletedTierBaseAddr = s.tierBaseAddr;
                 s.tierDeleted(s.tierDeleted() - 1);
-                e.innerDefaultReplaceValue(value);
+                try {
+                    e.innerDefaultReplaceValue(value);
+                } catch (RuntimeException refused) {
+                    // the entry is still deleted in the tier where it was
+                    s.initSegmentTier(deletedTier, deletedTierIndex, deletedTierBaseAddr);
+                    s.tierDeleted(s.tierDeleted() + 1);
+                    throw refused;
+                }
                 s.incrementModCount();
                 e.writeEntryPresent();
                 e.updatedReplicationStateOnPresentEntry();

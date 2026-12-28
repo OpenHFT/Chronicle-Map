@@ -20,15 +20,25 @@ public class IterationAlloc implements Alloc {
     @Override
     public long alloc(int chunks, long prevPos, int prevChunks) {
         long ret = s.allocReturnCode(chunks);
-        if (prevPos >= 0)
-            s.free(prevPos, prevChunks);
-        if (ret >= 0)
+        if (ret >= 0) {
+            if (prevPos >= 0)
+                s.free(prevPos, prevChunks);
             return ret;
+        }
+        // nextTier() can refuse to allocate a tier. Free the previous chunks only after the new ones
+        // are allocated, because until then the hash lookup slot points to them.
+        int alreadyAttemptedTier = s.tier;
+        long alreadyAttemptedTierIndex = s.tierIndex;
+        long alreadyAttemptedTierBaseAddr = s.tierBaseAddr;
         while (true) {
             s.nextTier();
             ret = s.allocReturnCode(chunks);
-            if (ret >= 0)
+            if (ret >= 0) {
+                if (prevPos >= 0)
+                    s.freeInTier(alreadyAttemptedTier, alreadyAttemptedTierIndex,
+                            alreadyAttemptedTierBaseAddr, prevPos, prevChunks);
                 return ret;
+            }
         }
     }
 }

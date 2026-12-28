@@ -1862,20 +1862,25 @@ public class CompiledReplicatedMapQueryContext<K, V, R> extends ChainingInterfac
 
     private long _QueryAlloc_alloc(int chunks, long prevPos, int prevChunks) {
         long ret = this.allocReturnCodeGuarded(chunks);
-        if (prevPos >= 0)
-            this.freeGuarded(prevPos, prevChunks);
+        if (ret >= 0) {
+            if (prevPos >= 0)
+                this.freeGuarded(prevPos, prevChunks);
 
-        if (ret >= 0)
             return ret;
-
+        }
         int alreadyAttemptedTier = this.tier();
+        long alreadyAttemptedTierIndex = this.tierIndex();
+        long alreadyAttemptedTierBaseAddr = this.tierBaseAddr();
         this.goToFirstTier();
         while (true) {
             if ((this.tier()) != alreadyAttemptedTier) {
                 ret = this.allocReturnCodeGuarded(chunks);
-                if (ret >= 0)
-                    return ret;
+                if (ret >= 0) {
+                    if (prevPos >= 0)
+                        this.freeInTier(alreadyAttemptedTier, alreadyAttemptedTierIndex, alreadyAttemptedTierBaseAddr, prevPos, prevChunks);
 
+                    return ret;
+                }
             } 
             this.nextTier();
         }
@@ -1957,6 +1962,15 @@ public class CompiledReplicatedMapQueryContext<K, V, R> extends ChainingInterfac
         if (fromPos < (lowestPossiblyFreeChunk()))
             lowestPossiblyFreeChunk(fromPos);
 
+    }
+
+    public void freeInTier(int prevTier, long prevTierIndex, long prevTierBaseAddr, long fromPos, int chunks) {
+        int currentTier = this.tier();
+        long currentTierIndex = this.tierIndex();
+        long currentTierBaseAddr = this.tierBaseAddr();
+        initSegmentTier(prevTier, prevTierIndex, prevTierBaseAddr);
+        this.freeGuarded(fromPos, chunks);
+        initSegmentTier(currentTier, currentTierIndex, currentTierBaseAddr);
     }
 
     public void freeExtra(long pos, int oldChunks, int newChunks) {
@@ -3794,21 +3808,13 @@ public class CompiledReplicatedMapQueryContext<K, V, R> extends ChainingInterfac
                     if (prevPos >= 0) {
                         if (visitingFirstAttemptedTier) {
                             this.freeGuarded(prevPos, prevChunks);
-                        } else if ((this.tier()) < firstAttemptedTier) {
-                            int currentTier = this.tier();
-                            long currentTierIndex = this.tierIndex();
-                            long currentTierBaseAddr = this.tierBaseAddr();
-                            this.initSegmentTier(firstAttemptedTier, firstAttemptedTierIndex, firstAttemptedTierBaseAddr);
-                            this.freeGuarded(prevPos, prevChunks);
-                            this.initSegmentTier(currentTier, currentTierIndex, currentTierBaseAddr);
+                        } else {
+                            this.freeInTier(firstAttemptedTier, firstAttemptedTierIndex, firstAttemptedTierBaseAddr, prevPos, prevChunks);
                         } 
                     } 
                     return ret;
                 } 
             } 
-            if (visitingFirstAttemptedTier && (prevPos >= 0))
-                this.freeGuarded(prevPos, prevChunks);
-
             this.nextTier();
         }
     }
@@ -4761,8 +4767,17 @@ public class CompiledReplicatedMapQueryContext<K, V, R> extends ChainingInterfac
                 this.setSearchStateGuarded(CompiledReplicatedMapQueryContext.SearchState.PRESENT);
                 this.initPresenceOfEntry(CompiledReplicatedMapQueryContext.EntryPresence.PRESENT);
             } else {
+                int deletedTier = this.tier();
+                long deletedTierIndex = this.tierIndex();
+                long deletedTierBaseAddr = this.tierBaseAddr();
                 this.tierDeleted(((this.tierDeleted()) - 1));
-                this.innerDefaultReplaceValue(value);
+                try {
+                    this.innerDefaultReplaceValue(value);
+                } catch (RuntimeException refused) {
+                    this.initSegmentTier(deletedTier, deletedTierIndex, deletedTierBaseAddr);
+                    this.tierDeleted(((this.tierDeleted()) + 1));
+                    throw refused;
+                }
                 this.updatedReplicationStateOnPresentEntry();
             }
             this.incrementModCountGuarded();
