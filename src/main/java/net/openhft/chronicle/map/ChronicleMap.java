@@ -87,6 +87,13 @@ public interface ChronicleMap<K, V> extends ConcurrentMap<K, V>,
      * given {@code value} object, calling this method instead of {@link #get(Object)} could help to
      * reduce garbage creation.
      * <p>
+     * A reader that binds a native reference to entry storage returns a borrowed view valid only
+     * while the map remains open and before a subsequent operation on the same thread reuses the
+     * backing store or modifies the entry. Use {@link #queryContext(Object)} to read an entry
+     * within a scoped context without inserting absent keys or taking a write lock (or
+     * {@link #acquireContext(Object, Object)} when updating under the segment lock), and copy any
+     * values needed after the producing context closes.
+     * <p>
      * The provided {@code value} object is allowed to be {@code null}, in this case {@code
      * map.getUsing(key, null)} call is semantically equivalent to simple {@code map.get(key)}
      * call.
@@ -113,6 +120,13 @@ public interface ChronicleMap<K, V> extends ConcurrentMap<K, V>,
      * passed the same {@code key} and {@code usingValue} as into this method call. This means, as
      * in {@link #getUsing}, {@code usingValue} could safely be {@code null}, in this case a new
      * value instance is created to deserialize the data.
+     * <p>
+     * A native reference returned by this method borrows entry storage and has the same lifetime
+     * restrictions as one returned by {@link #getUsing(Object, Object)}: it is valid only while
+     * the map remains open and before a subsequent operation reuses the backing view or modifies
+     * the entry. To keep the entry locked while updating it, use
+     * {@link #acquireContext(Object, Object)} (which acquires the segment lock until closed) and
+     * copy any values needed after the context closes.
      * <p>
      * In code, {@code acquireUsing} is specified as :
      * <pre>{@code
