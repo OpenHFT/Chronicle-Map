@@ -35,6 +35,9 @@ public interface DataAccess<T> extends StatefulCopyable<DataAccess<T>>, Marshall
      * Obtain {@code Data} accessor to the bytes of the given object. Typically a {@code Data}
      * instance should be cached in a field of this {@code DataAccess}, so always the same object
      * is returned.
+     * <p>
+     * Keep the supplied object unchanged while using the returned data. An accessor may retain
+     * the object and cache its serialized bytes when this method is called.
      *
      * @param instance the object to access bytes (serialized form) of
      * @return an accessor to the bytes of the given object
