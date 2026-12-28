@@ -49,7 +49,7 @@ public final class CanonicalRandomAccessFiles {
         return CANONICAL_RAFS.compute(file, (f, ref) -> {
             while (ref != null) {
                 try {
-                    ref.raf.length();
+                    ref.raf.getChannel().size();
                 } catch (IOException e) {
                     // File is closed by interrupt;
                     break;
