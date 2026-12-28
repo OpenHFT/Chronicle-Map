@@ -685,8 +685,12 @@ public abstract class VanillaChronicleHash<K,
         }
     }
 
-    @Override
-    protected void assertCloseable() {
+    /**
+     * Rejects a close requested from inside one of the calling thread's own unfinished contexts.
+     *
+     * @throws IllegalStateException if the calling thread has an unfinished query or iteration
+     */
+    protected final void assertNotInOwnContext() {
         //! Reject before AbstractCloseable changes state: this thread cannot finish its own active
         //! context during close. Rejection during resource release would leave the map closed but mapped.
         //! Regressions: CloseInContextResourceTest.rejectedQueryCloseCanReleasePersistedMap,
@@ -696,6 +700,11 @@ public abstract class VanillaChronicleHash<K,
             throw new IllegalStateException(toIdentityString() +
                     ": Attempt to close a Chronicle Hash in the context of not yet finished query or iteration");
         }
+    }
+
+    @Override
+    protected void assertCloseable() {
+        assertNotInOwnContext();
         // Make a best-effort making sure there are no outstanding write-locks before closing
         final long deadlineNs = System.nanoTime() + TimeUnit.SECONDS.toNanos(2);
         while (openContextsThatAreWriteLocked().findAny().isPresent()) {
