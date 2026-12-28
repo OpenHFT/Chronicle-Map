@@ -36,6 +36,9 @@ import java.io.Closeable;
 import java.io.File;
 import java.io.IOException;
 import java.io.RandomAccessFile;
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Type;
 import java.nio.Buffer;
@@ -71,6 +74,27 @@ public abstract class VanillaChronicleHash<K,
 
     public static final long TIER_COUNTERS_AREA_SIZE = 64;
     public static final long RESERVED_GLOBAL_MUTABLE_STATE_BYTES = 1024;
+    private static final MethodHandle PROVIDER_SYNC_MAPPED = resolveProviderSyncMapped();
+
+    private static MethodHandle resolveProviderSyncMapped() {
+        try {
+            return MethodHandles.publicLookup().findStatic(
+                    OS.class, "syncMappedMemory", MethodType.methodType(boolean.class, long.class, long.class));
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static boolean tryProviderSync(long address, long length) {
+        if (PROVIDER_SYNC_MAPPED == null) {
+            return false;
+        }
+        try {
+            return (boolean) PROVIDER_SYNC_MAPPED.invokeExact(address, length);
+        } catch (Throwable t) {
+            throw Jvm.rethrow(t);
+        }
+    }
 
     // --- Start of instance fields ---
     /**
@@ -967,6 +991,19 @@ public abstract class VanillaChronicleHash<K,
             final long oldAddress = address;
             address = OS.pageAlign(address) - OS.pageSize();
             length += oldAddress - address;
+        }
+        if (tryProviderSync(address, length)) {
+            if (OS.isWindows() && raf != null) {
+                try {
+                    FileChannel ch = raf.getChannel();
+                    if (ch.isOpen()) {
+                        ch.force(false);
+                    }
+                } catch (IOException e) {
+                    throw Jvm.rethrow(e);
+                }
+            }
+            return;
         }
         PosixAPI.posix().msync(address, length, MSyncFlag.MS_SYNC);
     }

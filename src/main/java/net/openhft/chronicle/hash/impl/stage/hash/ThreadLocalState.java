@@ -5,34 +5,26 @@ package net.openhft.chronicle.hash.impl.stage.hash;
 
 import net.openhft.chronicle.core.Memory;
 import net.openhft.chronicle.core.OS;
+import net.openhft.chronicle.core.annotation.UsedViaReflection;
 import net.openhft.chronicle.hash.ChronicleHash;
 import net.openhft.chronicle.hash.ChronicleHashClosedException;
 
-import java.lang.reflect.Field;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicIntegerFieldUpdater;
 
 import static net.openhft.chronicle.hash.impl.BigSegmentHeader.LOCK_TIMEOUT_SECONDS;
 
 public abstract class ThreadLocalState {
 
     private static final Memory MEMORY = OS.memory();
-    private static final long CONTEXT_LOCK_OFFSET;
+    private static final AtomicIntegerFieldUpdater<ThreadLocalState> CONTEXT_LOCK =
+            AtomicIntegerFieldUpdater.newUpdater(ThreadLocalState.class, "contextLock");
     private static final int CONTEXT_UNLOCKED = 0;
     private static final int CONTEXT_LOCKED_LOCALLY = 1;
     private static final int CONTEXT_CLOSED = 2;
 
-    static {
-        try {
-            Field contextLockField =
-                    ThreadLocalState.class.getDeclaredField("contextLock");
-            contextLockField.setAccessible(true);
-            CONTEXT_LOCK_OFFSET = MEMORY.getFieldOffset(contextLockField);
-        } catch (NoSuchFieldException e) {
-            throw new AssertionError(e);
-        }
-    }
-
     public boolean iterationContextLockedInThisThread;
+    @UsedViaReflection
     private volatile int contextLock = CONTEXT_UNLOCKED;
 
     /**
@@ -44,7 +36,7 @@ public abstract class ThreadLocalState {
         // trying to close this context by closeContext() method below, while the thread owning this
         // context frequently locks and unlocks it (e.g. in a loop). This is also the only check
         // for chMap openness during the whole context usage lifecycle.
-        if (hash.isOpen() && MEMORY.compareAndSwapInt(this, CONTEXT_LOCK_OFFSET,
+        if (hash.isOpen() && CONTEXT_LOCK.compareAndSet(this,
                 CONTEXT_UNLOCKED, CONTEXT_LOCKED_LOCALLY)) {
             return true;
         } else {
@@ -63,7 +55,7 @@ public abstract class ThreadLocalState {
         // frees resources potentially unmapping some memory from where those reads are performed.
         MEMORY.loadFence();
         // Avoid volatile write to avoid expensive store-load barrier
-        MEMORY.writeOrderedInt(this, CONTEXT_LOCK_OFFSET, CONTEXT_UNLOCKED);
+        CONTEXT_LOCK.lazySet(this, CONTEXT_UNLOCKED);
     }
 
     public void closeContext(String chronicleHashIdentityString) {
@@ -129,8 +121,7 @@ public abstract class ThreadLocalState {
     }
 
     private boolean tryCloseContext() {
-        return MEMORY.compareAndSwapInt(this, CONTEXT_LOCK_OFFSET,
-                CONTEXT_UNLOCKED, CONTEXT_CLOSED);
+        return CONTEXT_LOCK.compareAndSet(this, CONTEXT_UNLOCKED, CONTEXT_CLOSED);
     }
 
     public abstract Thread owner();
