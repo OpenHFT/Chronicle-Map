@@ -74,8 +74,10 @@ public final class MapMarshaller<K, V> implements BytesReader<Map<K, V>>, BytesW
     @Override
     public Map<K, V> read(Bytes<?> in, @Nullable Map<K, V> using) {
         int size = in.readInt();
+        if (size < 0 || size > in.readRemaining())
+            throw new IllegalStateException("Invalid Map size: " + size + ", readRemaining=" + in.readRemaining());
         if (using == null) {
-            using = new HashMap<>(((int) (size / 0.75)));
+            using = new HashMap<>((int) Math.min((long) Math.ceil(size / 0.75), Integer.MAX_VALUE));
             for (int i = 0; i < size; i++) {
                 using.put(keyReader.read(in, null), valueReader.read(in, null));
             }
