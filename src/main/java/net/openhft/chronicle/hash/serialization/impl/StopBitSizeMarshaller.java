@@ -43,11 +43,8 @@ public final class StopBitSizeMarshaller
     @Override
     public int minStoringLengthOfSizesInRange(long minSize, long maxSize) {
         rangeChecks(minSize, maxSize);
-        // different signs
-        if (minSize * maxSize < 0) {
-            // the range includes 0 which encoding length is 1
+        if (minSize <= 0 && maxSize >= 0)
             return 1;
-        }
         return min(storingLength(minSize), storingLength(maxSize));
     }
 
