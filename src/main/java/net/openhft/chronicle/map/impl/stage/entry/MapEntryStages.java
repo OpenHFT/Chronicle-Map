@@ -107,6 +107,7 @@ public abstract class MapEntryStages<K, V> extends HashEntryStages<K>
     }
 
     public long newSizeOfEverythingBeforeValue(Data<V> newValue) {
+        mh.m().checkValueSize(newValue.size());
         return valueSizeOffset + mh.m().valueSizeMarshaller.storingLength(newValue.size()) -
                 keySizeOffset;
     }
@@ -218,6 +219,7 @@ public abstract class MapEntryStages<K, V> extends HashEntryStages<K>
     }
 
     long sizeOfEverythingBeforeValue(long keySize, long valueSize) {
+        mh.m().checkEntrySizes(keySize, valueSize);
         return mh.m().keySizeMarshaller.storingLength(keySize) + keySize +
                 mh.m().valueSizeMarshaller.storingLength(valueSize);
     }
