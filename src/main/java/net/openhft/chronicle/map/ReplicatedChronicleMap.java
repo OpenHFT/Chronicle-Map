@@ -14,6 +14,7 @@ import net.openhft.chronicle.core.threads.InvalidEventHandlerException;
 import net.openhft.chronicle.hash.ChronicleHashClosedException;
 import net.openhft.chronicle.hash.Data;
 import net.openhft.chronicle.hash.VanillaGlobalMutableState;
+import net.openhft.chronicle.hash.VanillaGlobalMutableState$$Native;
 import net.openhft.chronicle.hash.impl.TierCountersArea;
 import net.openhft.chronicle.hash.impl.stage.hash.ChainingInterface;
 import net.openhft.chronicle.hash.replication.ReplicableEntry;
@@ -177,7 +178,13 @@ public class ReplicatedChronicleMap<K, V, R> extends VanillaChronicleMap<K, V, R
             globalMutableStateClass = defaultClass.getName();
             // Must be set before writeHeader() call - classname should be persisted as a part of the header
 
-            return Values.newNativeReference(defaultClass);
+            return new ReplicatedGlobalMutableStateV2$$Native();
+        }
+        if (ReplicatedGlobalMutableStateV2.class.getName().equals(globalMutableStateClass)) {
+            return new ReplicatedGlobalMutableStateV2$$Native();
+        }
+        if (VanillaGlobalMutableState.class.getName().equals(globalMutableStateClass)) {
+            return new VanillaGlobalMutableState$$Native();
         }
 
         try {
