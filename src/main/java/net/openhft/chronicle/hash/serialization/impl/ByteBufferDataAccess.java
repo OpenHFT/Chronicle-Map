@@ -84,8 +84,10 @@ public class ByteBufferDataAccess extends AbstractData<ByteBuffer>
     @Override
     public void uninit() {
         bb = null;
-        bytesStore.release(ReferenceOwner.INIT);
-        bytesStore = null;
+        if (bytesStore != null) {
+            bytesStore.release(ReferenceOwner.INIT);
+            bytesStore = null;
+        }
     }
 
     @Override
