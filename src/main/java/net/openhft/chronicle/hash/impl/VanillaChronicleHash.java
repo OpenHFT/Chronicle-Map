@@ -825,16 +825,16 @@ public abstract class VanillaChronicleHash<K,
     }
 
     public final int inChunks(final long sizeInBytes) {
-        // TODO optimise for the case when chunkSize is power of 2, that is default (and often) now
+        if (sizeInBytes < 0)
+            throw new IllegalArgumentException("sizeInBytes must be non-negative: " + sizeInBytes);
+        if (chunkSize <= 0)
+            throw new IllegalStateException("chunkSize must be positive: " + chunkSize);
         if (sizeInBytes <= chunkSize)
             return 1;
-
-        // todo: we have added padding to prevent the chunks getting corrupted see - net.openhft.chronicle.map.MissSizedMapsTest
-
-        // int division is MUCH faster than long on Intel CPUs
-        if (sizeInBytes <= Integer.MAX_VALUE)
-            return (int) (sizeInBytes + chunkSize - 1) / (int) chunkSize;
-        return Math.toIntExact((sizeInBytes + chunkSize - 1) / chunkSize);
+        long chunks = sizeInBytes / chunkSize;
+        if ((sizeInBytes % chunkSize) != 0)
+            chunks = Math.addExact(chunks, 1L);
+        return Math.toIntExact(chunks);
     }
 
     public final int size() {
@@ -1130,7 +1130,7 @@ public abstract class VanillaChronicleHash<K,
     private BytesStore<?, ?> map(long mapSize, final long mappingOffsetInFile) throws IOException {
         int pageSize = (int) OS.mapAlignment();
         mapSize = pageAlign(mapSize, pageSize);
-        final long minFileSize = mappingOffsetInFile + mapSize;
+        final long minFileSize = Math.addExact(mappingOffsetInFile, mapSize);
         final FileChannel fileChannel = raf.getChannel();
         if (FileIOUtils.growFile(raf, minFileSize)) {
             // In MappedFile#acquireByteStore(), this is wrapped with fileLock(), to avoid race
