@@ -735,6 +735,7 @@ public class CompiledReplicatedMapIterationContext<K, V, R> extends ChainingInte
             if ((CompiledReplicatedMapIterationContext.this.localLockState()) != (LocalLockState.UNLOCKED)) {
                 CompiledReplicatedMapIterationContext.this.closeHashLookupPos();
                 CompiledReplicatedMapIterationContext.this.closeEntry();
+                CompiledReplicatedMapIterationContext.this.dropPresenceOfEntry();
             } 
             CompiledReplicatedMapIterationContext.this.readUnlockAndDecrementCountGuarded();
             CompiledReplicatedMapIterationContext.this.setLocalLockStateGuarded(LocalLockState.UNLOCKED);
@@ -2702,6 +2703,9 @@ public class CompiledReplicatedMapIterationContext<K, V, R> extends ChainingInte
         } else {
             return TierCountersArea.nextTierIndex(tierCountersAreaAddr());
         }
+    }
+
+    public void dropPresenceOfEntry() {
     }
 
     public boolean hasNextTier() {

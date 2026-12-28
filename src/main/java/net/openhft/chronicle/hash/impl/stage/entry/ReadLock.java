@@ -111,6 +111,7 @@ public class ReadLock implements InterProcessLock {
             // TODO what should close here?
             hlp.closeHashLookupPos();
             entry.closeEntry();
+            s.dropPresenceOfEntry();
         }
         s.readUnlockAndDecrementCount();
         s.setLocalLockState(UNLOCKED);

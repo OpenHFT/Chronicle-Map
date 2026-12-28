@@ -648,6 +648,7 @@ public class CompiledMapIterationContext<K, V, R> extends ChainingInterface impl
             if ((CompiledMapIterationContext.this.localLockState()) != (LocalLockState.UNLOCKED)) {
                 CompiledMapIterationContext.this.closeHashLookupPos();
                 CompiledMapIterationContext.this.closeEntry();
+                CompiledMapIterationContext.this.dropPresenceOfEntry();
             }
             CompiledMapIterationContext.this.readUnlockAndDecrementCountGuarded();
             CompiledMapIterationContext.this.setLocalLockStateGuarded(LocalLockState.UNLOCKED);
@@ -2685,6 +2686,9 @@ public class CompiledMapIterationContext<K, V, R> extends ChainingInterface impl
         } else {
             return TierCountersArea.nextTierIndex(tierCountersAreaAddr());
         }
+    }
+
+    public void dropPresenceOfEntry() {
     }
 
     public boolean hasNextTier() {

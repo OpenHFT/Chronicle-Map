@@ -89,6 +89,8 @@ public abstract class HashQuery<K> implements SetEntry<K> {
         this.entryPresence = entryPresence;
     }
 
+    public abstract void closePresenceOfEntry();
+
     private boolean tieredEntryPresent() {
         int firstTier = s.tier;
         long firstTierBaseAddr = s.tierBaseAddr;

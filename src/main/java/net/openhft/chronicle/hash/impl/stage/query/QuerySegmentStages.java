@@ -13,8 +13,19 @@ public abstract class QuerySegmentStages extends SegmentStages {
 
     @StageRef
     KeyHashCode h;
+    @StageRef
+    HashQuery<?> q;
 
     void initSegmentIndex() {
         segmentIndex = hh.h().hashSplitting.segmentIndex(h.keyHashCode());
+    }
+
+    /**
+     * Closing the hash lookup position is not enough: a search which missed in every tier leaves
+     * the context at the first tier without a position, so nothing that depends on it is closed.
+     */
+    @Override
+    public void dropPresenceOfEntry() {
+        q.closePresenceOfEntry();
     }
 }

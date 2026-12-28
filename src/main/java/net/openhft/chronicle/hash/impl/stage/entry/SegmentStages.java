@@ -619,6 +619,14 @@ public abstract class SegmentStages implements SegmentLock, LocksInterface {
         }
     }
 
+    /**
+     * Called when this context gives up its lock. A query context must search again under its next
+     * lock, because another thread may insert or remove the key in between. An iteration context
+     * holds no such result.
+     */
+    public void dropPresenceOfEntry() {
+    }
+
     public boolean hasNextTier() {
         return nextTierIndex() != 0;
     }

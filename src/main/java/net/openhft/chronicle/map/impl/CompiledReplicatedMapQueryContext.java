@@ -951,6 +951,7 @@ public class CompiledReplicatedMapQueryContext<K, V, R> extends ChainingInterfac
             if ((CompiledReplicatedMapQueryContext.this.localLockState()) != (LocalLockState.UNLOCKED)) {
                 CompiledReplicatedMapQueryContext.this.closeHashLookupPos();
                 CompiledReplicatedMapQueryContext.this.closeEntry();
+                CompiledReplicatedMapQueryContext.this.dropPresenceOfEntry();
             } 
             CompiledReplicatedMapQueryContext.this.readUnlockAndDecrementCountGuarded();
             CompiledReplicatedMapQueryContext.this.setLocalLockStateGuarded(LocalLockState.UNLOCKED);
@@ -3070,6 +3071,10 @@ public class CompiledReplicatedMapQueryContext<K, V, R> extends ChainingInterfac
         } else {
             return TierCountersArea.nextTierIndex(tierCountersAreaAddr());
         }
+    }
+
+    public void dropPresenceOfEntry() {
+        this.closePresenceOfEntry();
     }
 
     public boolean hasNextTier() {
