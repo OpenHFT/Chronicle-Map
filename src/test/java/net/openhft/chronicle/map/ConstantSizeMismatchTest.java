@@ -39,6 +39,23 @@ class ConstantSizeMismatchTest {
     }
 
     @Test
+    void safePutKeepsTheExistingValueOnConstantSizeMismatch() {
+        try (ChronicleMap<byte[], byte[]> map = newMap()) {
+            byte[] key = bytes(8, 1);
+            byte[] original = bytes(8, 100);
+            map.put(key, original);
+            java.util.concurrent.atomic.AtomicInteger callbacks = new java.util.concurrent.atomic.AtomicInteger();
+            for (int size : new int[]{7, 9}) {
+                IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                        () -> map.safePut(key, bytes(size, 50), (k, v) -> callbacks.incrementAndGet()));
+                assertTrue(ex.getMessage().contains(CONSTANT_SIZE_MESSAGE));
+                assertEquals(0, callbacks.get());
+                assertArrayEquals(original, map.get(key));
+            }
+        }
+    }
+
+    @Test
     void tooLongKeyIsAConstantSizeMismatch() {
         try (ChronicleMap<byte[], byte[]> map = newMap()) {
             assertConstantSizeRejected(map, bytes(9, 1), bytes(8, 100));
