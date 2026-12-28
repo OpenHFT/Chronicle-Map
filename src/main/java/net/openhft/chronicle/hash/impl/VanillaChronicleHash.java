@@ -26,7 +26,6 @@ import net.openhft.chronicle.hash.serialization.SizedReader;
 import net.openhft.chronicle.hash.serialization.impl.SerializationBuilder;
 import net.openhft.chronicle.map.ChronicleHashCorruptionImpl;
 import net.openhft.chronicle.map.ChronicleMapBuilder;
-import net.openhft.chronicle.values.Values;
 import net.openhft.chronicle.wire.*;
 import net.openhft.posix.MSyncFlag;
 import net.openhft.posix.PosixAPI;
@@ -340,7 +339,7 @@ public abstract class VanillaChronicleHash<K,
     }
 
     protected VanillaGlobalMutableState createGlobalMutableState() {
-        return Values.newNativeReference(VanillaGlobalMutableState.class);
+        return new VanillaGlobalMutableState$$Native();
     }
 
     public VanillaGlobalMutableState globalMutableState() {

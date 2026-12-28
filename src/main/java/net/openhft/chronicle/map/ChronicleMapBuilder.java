@@ -1700,9 +1700,6 @@ public final class ChronicleMapBuilder<K, V> implements
         replicated = replicationIdentifier != -1;
         persisted = true;
 
-        // This line pre-initializes CachedCompiler - the first call may take time as Javac needs to scan the whole classpath
-        Values.nativeClassFor(VanillaGlobalMutableState.class);
-
         // It's important to canonicalize the file, because CanonicalRandomAccessFiles.acquire()
         // relies on java.io.File equality, which doesn't account symlinks itself.
         final File canonicalFile = file.getCanonicalFile();
