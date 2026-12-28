@@ -11,7 +11,8 @@ import java.util.Queue;
 import java.util.function.Consumer;
 
 /**
- * Very inefficient (esp. if segments are large), but CORRECT implementation
+ * Iterates on the creating thread, buffering on-heap copies from one segment at a time.
+ * Each successful call to {@code next()} permits one call to {@code remove()}.
  */
 abstract class ChronicleMapIterator<K, V, E> implements Iterator<E>, Consumer<MapEntry<K, V>> {
 
@@ -29,7 +30,7 @@ abstract class ChronicleMapIterator<K, V, E> implements Iterator<E>, Consumer<Ma
     private void checkSingleThreaded() {
         if (ownerThread != Thread.currentThread()) {
             throw new IllegalStateException(map.toIdentityString() +
-                    ": Iterator should be accessed only from a single thread");
+                    ": Iterator must be accessed only from the thread that created it");
         }
     }
 
