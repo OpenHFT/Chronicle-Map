@@ -64,7 +64,7 @@ public class PoissonDistribution {
     }
 
     private static void checkProbability(double p) {
-        if (p < 0.0 || p > 1.0) {
+        if (Double.isNaN(p) || p < 0.0 || p > 1.0) {
             throw new IllegalArgumentException("probability should be in [0.0, 1.0] bounds, " + p +
                     " given");
         }
